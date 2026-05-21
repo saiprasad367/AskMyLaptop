@@ -148,8 +148,8 @@ python setup.py
 |-------|------------------------|---------------|
 | 0     | Foundation & Structure | ✅ Complete   |
 | 1     | Configuration System   | ✅ Complete   |
-| 2     | Scanner Layer          | 🔲 Planned    |
-| 3     | Parser Layer           | 🔲 Planned    |
+| 2     | Scanner Layer          | ✅ Complete   |
+| 3     | Parser Layer           | ✅ Complete   |
 | 4     | Chunker                | 🔲 Planned    |
 | 5     | Embeddings             | 🔲 Planned    |
 | 6     | Vector Database        | 🔲 Planned    |
@@ -159,6 +159,101 @@ python setup.py
 | 10    | File Watcher           | 🔲 Planned    |
 
 See [`docs/roadmap.md`](docs/roadmap.md) for detailed plans.
+
+---
+
+## Phase 2 — Scanner Layer ✅
+
+Builds the "file map" of your laptop. No content is read.
+
+**Files created:**
+
+| File | Role |
+|------|------|
+| `scanner/filters.py` | Skip lists: `.git`, `node_modules`, `__pycache__`, `.pyc`, etc. |
+| `scanner/metadata.py` | `extract_metadata()` — reads `os.stat()`, returns typed dict |
+| `scanner/scanner.py` | `walk_directory()` using `os.scandir()` — handles `PermissionError` gracefully |
+| `scanner/scanner_service.py` | `scan_all()` — orchestrates walk → metadata → SQLite upsert |
+| `database/db_manager.py` | SQLite `files` table: WAL mode, upsert, indexes on path & extension |
+
+**SQLite schema (`files` table):**
+
+```sql
+CREATE TABLE files (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    filename         TEXT NOT NULL,
+    extension        TEXT NOT NULL,
+    absolute_path    TEXT NOT NULL UNIQUE,
+    size_bytes       INTEGER NOT NULL DEFAULT 0,
+    created_time     TEXT,
+    modified_time    TEXT,
+    parent_directory TEXT,
+    indexed_at       TEXT NOT NULL DEFAULT (datetime('now', 'utc'))
+);
+```
+
+**CLI commands added:**
+
+```bash
+python main.py scan              # index configured directories
+python main.py summary           # file count, total size, top extensions
+python main.py find <name>       # find files by partial name
+python main.py ext <.ext>        # list all files of an extension
+```
+
+**Tests:** 27 unit tests — `tests/test_phase2_scanner.py` — all passing ✅
+
+---
+
+## Phase 3 — Parser Layer ✅
+
+Converts indexed files into machine-readable plain text. No AI, no embeddings.
+
+**Files created:**
+
+| File | Role |
+|------|------|
+| `parser/base_parser.py` | Abstract `BaseParser` interface |
+| `parser/normalizer.py` | Text normalization: null bytes, whitespace, Unicode NFC |
+| `parser/pdf_parser.py` | PDF via PyMuPDF — multi-page, handles encrypted/corrupt |
+| `parser/docx_parser.py` | DOCX via python-docx — paragraphs + table cells |
+| `parser/text_parser.py` | .txt .md .csv .json .xml — multi-encoding fallback chain |
+| `parser/code_parser.py` | .py .java .js .html .css .ts etc — raw source text |
+| `parser/parser_factory.py` | Factory pattern — maps 35+ extensions to cached parsers |
+| `parser/parser_service.py` | Orchestrator: pending files → parse → normalize → upsert |
+
+**SQLite schema (`documents` table):**
+
+```sql
+CREATE TABLE documents (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    file_id           INTEGER NOT NULL UNIQUE REFERENCES files(id) ON DELETE CASCADE,
+    extracted_text    TEXT,
+    text_length       INTEGER NOT NULL DEFAULT 0,
+    extraction_status TEXT NOT NULL DEFAULT 'PENDING',  -- OK | EMPTY | FAILED | SKIPPED
+    last_extracted    TEXT NOT NULL DEFAULT (datetime('now', 'utc')),
+    parser_name       TEXT
+);
+```
+
+**Supported file types:**
+
+`.pdf` · `.docx` · `.txt` · `.md` · `.rst` · `.csv` · `.json` · `.xml` · `.yaml` · `.toml` · `.py` · `.java` · `.js` · `.ts` · `.jsx` · `.tsx` · `.html` · `.css` · `.sh` · `.go` · `.rs` · `.rb` · `.c` · `.cpp` · `.ipynb`
+
+**CLI commands added:**
+
+```bash
+python main.py parse              # extract text from all indexed files
+python main.py document-stats     # show extraction statistics
+python main.py search <keyword>   # keyword search inside extracted text
+```
+
+**Smart re-parse logic:** Only files whose `modified_time` is newer than `last_extracted` are re-processed. Unchanged files are skipped automatically.
+
+**Error handling:** Corrupt, password-protected, or unreadable files are marked `status=FAILED` and never crash the pipeline.
+
+**Tests:** 53 unit tests — `tests/test_phase3_parsers.py` — all passing ✅  
+**Combined total: 80/80 tests passing** across Phases 2 & 3.
 
 ---
 
