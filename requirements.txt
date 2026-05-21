@@ -1,0 +1,31 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# AskMyLaptop AI — Requirements
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 0 / 1: Foundation & Configuration — no heavy AI deps yet.
+# Dependencies will grow as phases are completed.
+
+# ── Standard utilities ───────────────────────────────────────────────────────
+python-dotenv>=1.0.0        # Environment variable management (optional .env support)
+colorlog>=6.8.0             # Coloured console logging
+
+# ── Phase 2 (Scanner) — uncomment when ready ─────────────────────────────────
+# watchdog>=4.0.0           # File-system event monitoring
+
+# ── Phase 3 (Parser) — uncomment when ready ──────────────────────────────────
+# pypdf2>=3.0.1             # PDF parsing
+# python-docx>=1.1.0        # DOCX parsing
+# markdown>=3.6             # Markdown parsing
+
+# ── Phase 4 (Embeddings) — uncomment when ready ──────────────────────────────
+# sentence-transformers>=2.7.0   # Local embedding models
+# torch>=2.2.0                   # PyTorch backend for sentence-transformers
+
+# ── Phase 5 (VectorDB) — uncomment when ready ────────────────────────────────
+# chromadb>=0.5.0           # Local vector database
+
+# ── Phase 6 (RAG / LLM) — uncomment when ready ───────────────────────────────
+# llama-cpp-python>=0.2.0   # Local LLM inference
+# langchain>=0.2.0          # RAG orchestration
+
+# ── Phase 7 (Telegram) — uncomment when ready ────────────────────────────────
+# python-telegram-bot>=21.0 # Telegram Bot API

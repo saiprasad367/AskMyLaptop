@@ -1,0 +1,1 @@
+﻿# AskMyLaptop AI — tests package

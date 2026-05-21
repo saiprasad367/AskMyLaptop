@@ -1,0 +1,1 @@
+﻿# AskMyLaptop AI — setup package

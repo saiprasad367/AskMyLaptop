@@ -1,0 +1,3 @@
+2026-05-21 19:35:57 | INFO     | __main__ | AskMyLaptop AI starting up...
+2026-05-21 19:35:57 | DEBUG    | config.config_manager | Config file not found at: C:\Users\saipr\Videos\AskMyLaptop\config\config.json
+2026-05-21 19:35:57 | WARNING  | __main__ | No configuration found. Please run: python setup.py
